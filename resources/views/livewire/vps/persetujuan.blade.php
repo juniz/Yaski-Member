@@ -82,7 +82,7 @@
                         </td>
                         <td>
                             <div class="btn-group">
-                                @if($req->stts == 'dibayar')
+                                @if($req->stts == 'dibayar' || ($req->stts == 'pending' && $req->isEligibleForTrial()))
                                     <button type="button" wire:click="openApprovalModal({{ $req->id }})" class="btn btn-sm btn-success">
                                         <i class="bx bx-check-shield me-1"></i> ACC VPS
                                     </button>

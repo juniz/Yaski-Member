@@ -66,11 +66,21 @@
                         </td>
                         <td>
                             @if($req->stts == 'aktif')
-                                <span class="badge bg-success">Aktif</span>
+                                @if($req->trial_ends_at && now()->lt($req->trial_ends_at))
+                                    <span class="badge bg-success">Aktif (Trial s.d. {{ $req->trial_ends_at->format('d/m/Y') }})</span>
+                                @elseif($req->expired_at)
+                                    <span class="badge bg-success">Aktif (s.d. {{ $req->expired_at->format('d/m/Y') }})</span>
+                                @else
+                                    <span class="badge bg-success">Aktif</span>
+                                @endif
                             @elseif($req->stts == 'dibayar')
                                 <span class="badge bg-info">Lunas (Menunggu ACC)</span>
                             @elseif($req->stts == 'pending')
-                                <span class="badge bg-warning text-dark">Menunggu Pembayaran</span>
+                                @if($req->snap_token)
+                                    <span class="badge bg-warning text-dark">Menunggu Pembayaran</span>
+                                @else
+                                    <span class="badge bg-soft-warning text-warning">Menunggu ACC Admin (Trial)</span>
+                                @endif
                             @elseif($req->stts == 'batal')
                                 <span class="badge bg-danger">Batal</span>
                             @elseif($req->stts == 'kadaluarsa')
@@ -81,7 +91,7 @@
                         </td>
                         <td>
                             <div class="btn-group">
-                                @if($req->stts == 'pending')
+                                @if($req->stts == 'pending' && $req->snap_token)
                                     <a href="{{ $req->snap_token }}" target="_blank" class="btn btn-sm btn-warning">
                                         <i class="bx bx-credit-card me-1"></i> Bayar
                                     </a>
@@ -92,8 +102,19 @@
                                     @endif
                                 @endif
 
-                                @if($req->stts == 'dibayar' || $req->stts == 'aktif')
-                                    <a href="{{ route('vps.invoice.download', $req->order_id) }}" target="_blank" class="btn btn-sm btn-primary">
+                                @if($req->stts == 'aktif' || $req->stts == 'kadaluarsa')
+                                    <button type="button" wire:click="payExtension({{ $req->id }})" class="btn btn-sm btn-primary">
+                                        <i class="bx bx-credit-card me-1"></i> Bayar Langganan
+                                    </button>
+                                    @if(app()->environment('local') || config('app.env') === 'local')
+                                        <button type="button" wire:click="bypassPayment({{ $req->id }})" class="btn btn-sm btn-outline-danger">
+                                            <i class="bx bx-bolt-circle me-1"></i> Bypass Bayar (Dev)
+                                        </button>
+                                    @endif
+                                @endif
+
+                                @if(($req->stts == 'dibayar' || $req->stts == 'aktif') && $req->expired_at)
+                                    <a href="{{ route('vps.invoice.download', $req->order_id) }}" target="_blank" class="btn btn-sm btn-outline-secondary">
                                         <i class="bx bx-download me-1"></i> Invoice
                                     </a>
                                 @endif
@@ -141,7 +162,7 @@
                         </div>
                         <div class="mb-3">
                             <label for="password_winbox" class="form-label">Password Winbox</label>
-                            <input type="password" id="password_winbox" wire:model.defer="password_winbox" class="form-control @error('password_winbox') is-invalid @enderror" placeholder="Minimal 6 karakter">
+                            <input type="text" id="password_winbox" wire:model.defer="password_winbox" class="form-control @error('password_winbox') is-invalid @enderror" placeholder="Minimal 6 karakter">
                             @error('password_winbox')<div class="invalid-feedback">{{ $message }}</div>@enderror
                         </div>
 
@@ -150,12 +171,12 @@
                         <h6 class="fw-bold mb-3 text-primary"><i class="bx bx-layout me-1"></i> Kredensial cPanel</h6>
                         <div class="mb-3">
                             <label for="username_cpanel" class="form-label">Username cPanel</label>
-                            <input type="text" id="username_cpanel" wire:model.defer="username_cpanel" class="form-control @error('username_cpanel') is-invalid @enderror" placeholder="Contoh: member_cpanel">
+                            <input type="text" id="username_cpanel" wire:model.defer="username_cpanel" class="form-control bg-light @error('username_cpanel') is-invalid @enderror" readonly>
                             @error('username_cpanel')<div class="invalid-feedback">{{ $message }}</div>@enderror
                         </div>
                         <div class="mb-3">
                             <label for="password_cpanel" class="form-label">Password cPanel</label>
-                            <input type="password" id="password_cpanel" wire:model.defer="password_cpanel" class="form-control @error('password_cpanel') is-invalid @enderror" placeholder="Minimal 6 karakter">
+                            <input type="text" id="password_cpanel" wire:model.defer="password_cpanel" class="form-control @error('password_cpanel') is-invalid @enderror" placeholder="Minimal 6 karakter">
                             @error('password_cpanel')<div class="invalid-feedback">{{ $message }}</div>@enderror
                         </div>
                     </div>
