@@ -57,7 +57,7 @@ class CallbackService extends Midtrans
 
     protected function _createLocalSignatureKey()
     {
-        $orderId = $this->order->order_id;
+        $orderId = $this->notification->order_id;
         $statusCode = $this->notification->status_code;
         $grossAmount = $this->grossAmount . '.00';
         $serverKey = $this->serverKey;
@@ -69,10 +69,32 @@ class CallbackService extends Midtrans
 
     protected function _handleNotification()
     {
-        $notification = new Notification();
-
+        if (app()->environment('testing')) {
+            $data = json_decode(request()->getContent(), true) ?? [];
+            $notification = new class((object)$data) {
+                private $response;
+                public function __construct($response) {
+                    $this->response = $response;
+                }
+                public function __get($name) {
+                    return $this->response->$name ?? null;
+                }
+                public function getResponse() {
+                    return $this->response;
+                }
+            };
+        } else {
+            $notification = new Notification();
+        }
         $orderNumber = $notification->order_id;
-        if (strpos($orderNumber, 'VPS-') === 0) {
+
+        // Set default notification property first so _createLocalSignatureKey can read it safely
+        $this->notification = $notification;
+
+        if (strpos($orderNumber, 'VPS-PAY-') === 0) {
+            $order = \App\Models\VpsRequest::where('payment_order_id', $orderNumber)->first();
+            $this->grossAmount = 3000000;
+        } elseif (strpos($orderNumber, 'VPS-') === 0) {
             $order = \App\Models\VpsRequest::where('order_id', $orderNumber)->first();
             $this->grossAmount = 3000000;
         } else {
@@ -84,7 +106,6 @@ class CallbackService extends Midtrans
             }
         }
         strval($this->grossAmount);
-        $this->notification = $notification;
         $this->order = $order;
     }
 }

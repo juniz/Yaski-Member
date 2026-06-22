@@ -21,11 +21,20 @@ class PaymentCallbackController extends Controller
                 $order = $callback->getOrder();
 
                 if ($callback->isSuccess()) {
-                    if (strpos($order->order_id, 'VPS-') === 0) {
-                        $vps = \App\Models\VpsRequest::with('user.fasyankes')->where('order_id', $order->order_id)->first();
-                        $vps->update([
-                            'stts' => 'dibayar',
-                        ]);
+                    if (strpos($notification->order_id, 'VPS-') === 0) {
+                        $vps = $order;
+                        $vps->load('user.fasyankes');
+
+                        if (strpos($notification->order_id, 'VPS-PAY-') === 0) {
+                            $vps->update([
+                                'stts' => 'aktif',
+                                'expired_at' => now()->addYear(),
+                            ]);
+                        } else {
+                            $vps->update([
+                                'stts' => 'dibayar',
+                            ]);
+                        }
 
                         $invoice = new InvoiceTransaction();
                         $customer = $vps->user;
@@ -92,10 +101,12 @@ class PaymentCallbackController extends Controller
                 }
 
                 if ($callback->isExpire()) {
-                    if (strpos($order->order_id, 'VPS-') === 0) {
-                        \App\Models\VpsRequest::where('order_id', $order->order_id)->update([
-                            'stts' => 'kadaluarsa',
-                        ]);
+                    if (strpos($notification->order_id, 'VPS-') === 0) {
+                        if (strpos($notification->order_id, 'VPS-PAY-') !== 0) {
+                            $order->update([
+                                'stts' => 'kadaluarsa',
+                            ]);
+                        }
                     } else {
                         Transaction::where('order_id', $order->order_id)->update([
                             'stts' => 'kadaluarsa',
@@ -104,10 +115,12 @@ class PaymentCallbackController extends Controller
                 }
 
                 if ($callback->isCancelled()) {
-                    if (strpos($order->order_id, 'VPS-') === 0) {
-                        \App\Models\VpsRequest::where('order_id', $order->order_id)->update([
-                            'stts' => 'batal',
-                        ]);
+                    if (strpos($notification->order_id, 'VPS-') === 0) {
+                        if (strpos($notification->order_id, 'VPS-PAY-') !== 0) {
+                            $order->update([
+                                'stts' => 'batal',
+                            ]);
+                        }
                     } else {
                         Transaction::where('order_id', $order->order_id)->update([
                             'stts' => 'batal',

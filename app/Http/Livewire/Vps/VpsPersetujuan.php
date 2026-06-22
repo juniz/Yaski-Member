@@ -48,15 +48,34 @@ class VpsPersetujuan extends Component
         try {
             $vps = VpsRequest::findOrFail($this->selectedVpsId);
 
-            if ($vps->stts !== 'dibayar' && $vps->stts !== 'aktif') {
-                $this->alert('warning', 'Hanya permintaan VPS dengan status Lunas yang dapat disetujui.');
+            $hasHadTrial = VpsRequest::where('user_id', $vps->user_id)
+                ->whereNotNull('trial_ends_at')
+                ->exists();
+
+            // Allowed to approve if:
+            // 1. Paid upfront (stts = dibayar)
+            // 2. Already active (editing IP) (stts = aktif)
+            // 3. Pending trial request (stts = pending and has no prior trial)
+            $isTrialApproval = ($vps->stts === 'pending' && !$hasHadTrial);
+
+            if ($vps->stts !== 'dibayar' && $vps->stts !== 'aktif' && !$isTrialApproval) {
+                $this->alert('warning', 'Hanya permintaan VPS dengan status Lunas atau Pengajuan Trial Baru yang dapat disetujui.');
                 return;
             }
 
-            $vps->update([
+            $updateData = [
                 'ip_tunnel' => $this->ip_tunnel,
                 'stts' => 'aktif',
-            ]);
+            ];
+
+            if ($isTrialApproval) {
+                $updateData['trial_ends_at'] = now()->addDays(7);
+            } elseif ($vps->stts === 'dibayar') {
+                // If it was paid upfront, set expiration to 1 year
+                $updateData['expired_at'] = now()->addYear();
+            }
+
+            $vps->update($updateData);
 
             // Dispatch job to send email notification to client
             SendVpsApprovalMail::dispatch($vps);
@@ -85,6 +104,8 @@ class VpsPersetujuan extends Component
 
     public function render()
     {
+        VpsRequest::autoExpire();
+
         $query = VpsRequest::with('user.fasyankes')
             ->where(function ($q) {
                 $q->where('order_id', 'like', '%' . $this->search . '%')

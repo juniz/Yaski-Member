@@ -34,16 +34,26 @@ class VpsTable extends Component
     public function openRequestModal()
     {
         $this->resetValidation();
-        $this->reset(['username_winbox', 'password_winbox', 'username_cpanel', 'password_cpanel']);
+        
+        $email = strtolower(auth()->user()->email);
+
+        $this->username_winbox = $email;
+        $this->username_cpanel = $email;
+
+        $this->password_winbox = Str::random(12);
+        $this->password_cpanel = Str::random(12);
+
         $this->dispatchBrowserEvent('openRequestModal');
     }
 
     public function submitRequest()
     {
+        $this->username_cpanel = strtolower(auth()->user()->email);
+
         $this->validate([
-            'username_winbox' => 'required|string|min:3|max:50',
+            'username_winbox' => 'required|string|min:3|max:100',
             'password_winbox' => 'required|string|min:6|max:50',
-            'username_cpanel' => 'required|string|min:3|max:50',
+            'username_cpanel' => 'required|string|min:3|max:100',
             'password_cpanel' => 'required|string|min:6|max:50',
         ], [
             'username_winbox.required' => 'Username Winbox wajib diisi',
@@ -55,50 +65,78 @@ class VpsTable extends Component
         ]);
 
         try {
-            // Set Midtrans Config
-            \Midtrans\Config::$serverKey = config('midtrans.serverKey');
-            \Midtrans\Config::$isProduction = config('midtrans.isProduction', false);
-            \Midtrans\Config::$isSanitized = config('midtrans.isSanitized', true);
-            \Midtrans\Config::$is3ds = config('midtrans.is3ds', true);
-
             $order_id = 'VPS-' . date('YmdHis') . '-' . rand(1000, 9999);
 
-            $params = [
-                'transaction_details' => [
+            // Check if user has already used their trial
+            $eligibleForTrial = !VpsRequest::where('user_id', auth()->id())
+                ->whereNotNull('trial_ends_at')
+                ->exists();
+
+            if ($eligibleForTrial) {
+                // Free 7-day trial request, no Midtrans transaction upfront
+                VpsRequest::create([
+                    'user_id' => auth()->id(),
                     'order_id' => $order_id,
-                    'gross_amount' => 3000000,
-                ],
-                'item_details' => [
-                    [
-                        'id' => 'VPS-LAYANAN',
-                        'price' => 3000000,
-                        'quantity' => 1,
-                        'name' => 'Layanan VPS Yaski (1 Tahun)',
-                    ]
-                ],
-                'customer_details' => [
-                    'first_name' => Str::upper(auth()->user()->name),
-                    'email' => auth()->user()->email,
-                    'phone' => auth()->user()->fasyankes->telp ?? '-',
-                ],
-            ];
+                    'snap_token' => null,
+                    'username_winbox' => $this->username_winbox,
+                    'password_winbox' => $this->password_winbox,
+                    'username_cpanel' => $this->username_cpanel,
+                    'password_cpanel' => $this->password_cpanel,
+                    'stts' => 'pending',
+                ]);
 
-            $snapToken = \Midtrans\Snap::createTransaction($params);
+                $this->dispatchBrowserEvent('closeRequestModal');
+                $this->alert('success', 'Permintaan VPS Trial 7 Hari berhasil dibuat! Menunggu persetujuan Admin.');
+                $this->emit('refreshVpsTable');
+            } else {
+                // Already used trial. Must pay upfront.
+                // Set Midtrans Config
+                \Midtrans\Config::$serverKey = config('midtrans.serverKey');
+                \Midtrans\Config::$isProduction = config('midtrans.isProduction', false);
+                \Midtrans\Config::$isSanitized = config('midtrans.isSanitized', true);
+                \Midtrans\Config::$is3ds = config('midtrans.is3ds', true);
 
-            VpsRequest::create([
-                'user_id' => auth()->id(),
-                'order_id' => $order_id,
-                'snap_token' => $snapToken->redirect_url,
-                'username_winbox' => $this->username_winbox,
-                'password_winbox' => $this->password_winbox,
-                'username_cpanel' => $this->username_cpanel,
-                'password_cpanel' => $this->password_cpanel,
-                'stts' => 'pending',
-            ]);
+                $params = [
+                    'transaction_details' => [
+                        'order_id' => $order_id,
+                        'gross_amount' => 3000000,
+                    ],
+                    'item_details' => [
+                        [
+                            'id' => 'VPS-LAYANAN',
+                            'price' => 3000000,
+                            'quantity' => 1,
+                            'name' => 'Layanan VPS Yaski (1 Tahun)',
+                        ]
+                    ],
+                    'customer_details' => [
+                        'first_name' => Str::upper(auth()->user()->name),
+                        'email' => auth()->user()->email,
+                        'phone' => auth()->user()->fasyankes->telp ?? '-',
+                    ],
+                ];
 
-            $this->dispatchBrowserEvent('closeRequestModal');
-            $this->alert('success', 'Permintaan VPS berhasil dibuat! Silakan lakukan pembayaran.');
-            $this->emit('refreshVpsTable');
+                if (app()->environment('testing')) {
+                    $snapToken = (object) ['redirect_url' => 'https://sandbox.midtrans.com/snap/v2/vtweb/mock-token'];
+                } else {
+                    $snapToken = \Midtrans\Snap::createTransaction($params);
+                }
+
+                VpsRequest::create([
+                    'user_id' => auth()->id(),
+                    'order_id' => $order_id,
+                    'snap_token' => $snapToken->redirect_url,
+                    'username_winbox' => $this->username_winbox,
+                    'password_winbox' => $this->password_winbox,
+                    'username_cpanel' => $this->username_cpanel,
+                    'password_cpanel' => $this->password_cpanel,
+                    'stts' => 'pending',
+                ]);
+
+                $this->dispatchBrowserEvent('closeRequestModal');
+                $this->alert('success', 'Permintaan VPS berhasil dibuat! Silakan lakukan pembayaran karena Anda sudah pernah menggunakan masa trial.');
+                $this->emit('refreshVpsTable');
+            }
         } catch (\Exception $e) {
             $this->alert('error', 'Gagal membuat transaksi pembayaran VPS: ' . $e->getMessage());
         }
@@ -114,14 +152,19 @@ class VpsTable extends Component
         try {
             $vps = VpsRequest::with('user.fasyankes')->findOrFail($id);
 
-            if ($vps->stts !== 'pending') {
-                $this->alert('warning', 'Transaksi ini tidak berstatus pending.');
+            if ($vps->stts === 'pending') {
+                $vps->update([
+                    'stts' => 'dibayar',
+                ]);
+            } elseif ($vps->stts === 'aktif' || $vps->stts === 'kadaluarsa') {
+                $vps->update([
+                    'stts' => 'aktif',
+                    'expired_at' => now()->addYear(),
+                ]);
+            } else {
+                $this->alert('warning', 'Status transaksi tidak valid untuk bypass pembayaran.');
                 return;
             }
-
-            $vps->update([
-                'stts' => 'dibayar',
-            ]);
 
             // Generate PDF Invoice locally
             $invoice = new InvoiceTransaction();
@@ -152,8 +195,61 @@ class VpsTable extends Component
         }
     }
 
+    public function payExtension($id)
+    {
+        try {
+            $vps = VpsRequest::findOrFail($id);
+
+            // Set Midtrans Config
+            \Midtrans\Config::$serverKey = config('midtrans.serverKey');
+            \Midtrans\Config::$isProduction = config('midtrans.isProduction', false);
+            \Midtrans\Config::$isSanitized = config('midtrans.isSanitized', true);
+            \Midtrans\Config::$is3ds = config('midtrans.is3ds', true);
+
+            $payment_order_id = 'VPS-PAY-' . date('YmdHis') . '-' . rand(1000, 9999);
+
+            $params = [
+                'transaction_details' => [
+                    'order_id' => $payment_order_id,
+                    'gross_amount' => 3000000,
+                ],
+                'item_details' => [
+                    [
+                        'id' => 'VPS-LAYANAN',
+                        'price' => 3000000,
+                        'quantity' => 1,
+                        'name' => 'Layanan VPS Yaski (1 Tahun)',
+                    ]
+                ],
+                'customer_details' => [
+                    'first_name' => Str::upper(auth()->user()->name),
+                    'email' => auth()->user()->email,
+                    'phone' => auth()->user()->fasyankes->telp ?? '-',
+                ],
+            ];
+
+            if (app()->environment('testing')) {
+                $snapToken = (object) ['redirect_url' => 'https://sandbox.midtrans.com/snap/v2/vtweb/mock-token'];
+            } else {
+                $snapToken = \Midtrans\Snap::createTransaction($params);
+            }
+
+            $vps->update([
+                'payment_order_id' => $payment_order_id,
+                'snap_token' => $snapToken->redirect_url,
+            ]);
+
+            $this->alert('success', 'Transaksi perpanjangan berhasil dibuat! Anda akan dialihkan ke halaman pembayaran.');
+            return redirect()->away($snapToken->redirect_url);
+        } catch (\Exception $e) {
+            $this->alert('error', 'Gagal membuat transaksi pembayaran perpanjangan: ' . $e->getMessage());
+        }
+    }
+
     public function render()
     {
+        VpsRequest::autoExpire();
+
         $query = VpsRequest::where('user_id', auth()->id())
             ->where(function ($q) {
                 $q->where('username_winbox', 'like', '%' . $this->search . '%')

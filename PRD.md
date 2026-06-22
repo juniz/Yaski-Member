@@ -18,7 +18,7 @@ The **Yaski Member Portal & Management System** is a unified digital platform bu
 3. **Dynamic Certificate Generator Engine**: Administrative tools to customize certificate templates by setting precise coordinates, colors, and font sizes for names, numbers, instansi, and dynamic validation QR codes. Includes bulk generation, real-time preview, and bulk ZIP/PDF compilation.
 4. **Public Verification System**: QR-code-enabled verification pages allowing third parties to instantly validate certificates, Paklaring documents, and Inhouse Training assignment or response letters.
 5. **Inhouse Training Request Tracker**: Multi-stage proposal approval workflow supporting reply letters (file_balasan) and assignment letters (file_tugas).
-6. **VPS Request & Billing Portal**: Allows member Fasyankes to request virtual private servers, automatically issues a yearly invoice of Rp 3.000.000 via Midtrans, and enables administrators to approve requests by assigning an IP Tunnel address.
+6. **VPS Request & Billing Portal**: Allows member Fasyankes to request virtual private servers, starting with a 7-day trial period activated upon admin approval (ACC). Members can extend the VPS by paying a yearly subscription of Rp 3.000.000 via Midtrans Snap.
 
 
 ---
@@ -57,11 +57,11 @@ The **Yaski Member Portal & Management System** is a unified digital platform bu
 23. As a third-party verifier, I want to access the public verification URL for the training letters, so that I can confirm the legitimacy of the training assignments.
 
 ### E. VPS Requests
-24. As a Fasyankes administrator, I want to request a VPS by defining Winbox credentials (username, password) and cPanel credentials (username, password).
-25. As a Fasyankes administrator, I want to receive an automatically generated yearly invoice of Rp 3.000.000 upon making a request.
-26. As a Fasyankes administrator, I want to pay for the VPS using Midtrans and see the payment status updated automatically.
-27. As a Yaski Administrator, I want to view all VPS requests, see if they are paid, and approve (ACC) the request by entering the assigned IP Tunnel address.
-28. As a Fasyankes administrator, I want to view my approved VPS credentials and IP Tunnel on our portal.
+24. As a Fasyankes administrator, I want to request a VPS trial by defining Winbox credentials (username, password) and cPanel credentials (username, password), without requiring any upfront payment.
+25. As a Yaski Administrator, I want to view all pending VPS requests, approve (ACC) them by entering the assigned IP Tunnel address, which automatically activates a 7-day trial period.
+26. As a Fasyankes administrator, I want to view my approved VPS credentials, IP Tunnel, and the trial expiration date on our portal.
+27. As a Fasyankes administrator, I want to extend/pay for the VPS subscription (Rp 3.000.000/year) via Midtrans at any time during or after the trial period.
+28. As a Fasyankes administrator, I want to receive an automatically generated invoice PDF once the subscription payment is successfully processed.
 
 
 ---
