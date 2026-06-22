@@ -72,11 +72,16 @@ class CallbackService extends Midtrans
         $notification = new Notification();
 
         $orderNumber = $notification->order_id;
-        $order = Transaction::where('order_id', $orderNumber)->first();
-        $peserta = $order->peserta;
-        $this->grossAmount = 0;
-        foreach ($peserta as $key => $value) {
-            $this->grossAmount += $value->harga;
+        if (strpos($orderNumber, 'VPS-') === 0) {
+            $order = \App\Models\VpsRequest::where('order_id', $orderNumber)->first();
+            $this->grossAmount = 3000000;
+        } else {
+            $order = Transaction::where('order_id', $orderNumber)->first();
+            $peserta = $order ? $order->peserta : [];
+            $this->grossAmount = 0;
+            foreach ($peserta as $key => $value) {
+                $this->grossAmount += $value->harga;
+            }
         }
         strval($this->grossAmount);
         $this->notification = $notification;

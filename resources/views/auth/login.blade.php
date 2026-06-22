@@ -57,6 +57,7 @@ Login
                                         </div>
                                     </div>
 
+                                    @if(app()->environment('production'))
                                     <div class="form-floating form-floating-custom mb-4 auth-pass-inputgroup">
                                         {!! NoCaptcha::renderJs() !!}
                                         {!! NoCaptcha::display() !!}
@@ -66,6 +67,7 @@ Login
                                         </span>
                                         @enderror
                                     </div>
+                                    @endif
 
                                     <div class="row mb-4">
                                         <div class="col">

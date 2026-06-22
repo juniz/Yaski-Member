@@ -8,7 +8,8 @@
                 || request()->is('roles*')
                 || request()->is('permissions*')
                 || request()->is('list-workshop*')
-                || request()->routeIs('inhouse-training.index');
+                || request()->routeIs('inhouse-training.index')
+                || request()->is('admin/vps*');
             $isPermintaanMenuActive = request()->routeIs('paklaring.index')
                 || request()->routeIs('mou.index')
                 || request()->routeIs('inhouse-training.request');
@@ -61,6 +62,14 @@
                             </a>
                         </li>
                         @endcan
+                        @can('view member')
+                        <li>
+                            <a href="/admin/vps" class="{{ request()->is('admin/vps*') ? 'active' : '' }}">
+                                <i data-feather="server"></i>
+                                <span data-key="t-vps-admin">Persetujuan VPS</span>
+                            </a>
+                        </li>
+                        @endcan
                     </ul>
                 </li>
                 @endcan
@@ -98,6 +107,14 @@
                         <span data-key="t-inhouse-training">Inhouse Training</span>
                     </a>
                 </li>
+                @if(!auth()->user()->can('view member'))
+                <li class="{{ request()->routeIs('vps.index') ? 'mm-active' : '' }}">
+                    <a href="/vps" class="{{ request()->routeIs('vps.index') ? 'active' : '' }}">
+                        <i data-feather="server"></i>
+                        <span data-key="t-vps">Permintaan VPS</span>
+                    </a>
+                </li>
+                @endif
                 @endif
 
                 

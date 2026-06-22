@@ -99,6 +99,21 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // Materials
     Route::post('/workshop/{id}/material', [App\Http\Controllers\WorkshopController::class, 'storeMaterial'])->name('workshop.material.store');
     Route::delete('/workshop/material/{id}', [App\Http\Controllers\WorkshopController::class, 'destroyMaterial'])->name('workshop.material.destroy');
+
+    // VPS Routes
+    Route::get('/vps', fn() => view('vps.index'))->name('vps.index');
+    Route::get('/admin/vps', fn() => view('admin.vps.index'))->name('admin.vps.index');
+    Route::get('/vps/invoice/{order_id}/download', function ($order_id) {
+        $vps = \App\Models\VpsRequest::where('order_id', $order_id)->firstOrFail();
+        if ($vps->user_id !== auth()->id() && !auth()->user()->can('view member')) {
+            abort(403);
+        }
+        $path = storage_path('app/public/invoices/' . $order_id . '.pdf');
+        if (!file_exists($path)) {
+            abort(404, 'File invoice tidak ditemukan.');
+        }
+        return response()->download($path, 'Invoice-' . $order_id . '.pdf');
+    })->name('vps.invoice.download');
 });
 
 Route::get('/get-kabupaten/{id}', [App\Http\Controllers\ProfileController::class, 'getKabupaten'])->name('getKabupaten');
