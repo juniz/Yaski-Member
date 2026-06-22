@@ -1,5 +1,21 @@
 <div class="card">
     <div class="card-body">
+        <!-- Panduan Alert -->
+        <div class="alert alert-info border-0 d-flex align-items-center mb-4 p-3" role="alert" style="background-color: rgba(53, 162, 235, 0.1); border-left: 4px solid #35a2eb !important; border-radius: 4px;">
+            <i class="bx bx-file-blank font-size-24 text-info me-3"></i>
+            <div class="flex-grow-1">
+                <h6 class="alert-heading fw-bold mb-1 text-info">Panduan Setting Bridging Client YASKI</h6>
+                <p class="mb-0 text-muted" style="font-size: 13px;">
+                    Silakan baca dokumen panduan untuk melakukan konfigurasi bridging client. File dilindungi sandi: <strong class="text-dark font-size-14">SIMKESKhanza</strong>
+                </p>
+            </div>
+            <div>
+                <a href="{{ asset('assets/docs/SETTING_BRIDGING_CLIENT_YASKI.pdf') }}" target="_blank" class="btn btn-info btn-sm waves-effect waves-light text-white">
+                    <i class="bx bx-show me-1"></i> Lihat Panduan
+                </a>
+            </div>
+        </div>
+
         <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap" style="gap: 15px;">
             <div>
                 <button type="button" wire:click="openRequestModal" class="btn btn-primary waves-effect waves-light">
