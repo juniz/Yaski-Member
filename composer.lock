@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "12116f2b82d3568795d3816e649338cd",
+    "content-hash": "c024afb473968d2b1e84d92f8ce9a6f3",
     "packages": [
         {
             "name": "anhskohbo/no-captcha",
@@ -1629,71 +1629,6 @@
                 }
             ],
             "time": "2023-12-03T19:50:20+00:00"
-        },
-        {
-            "name": "httpoz/roles",
-            "version": "v9.0.0",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/httpoz/roles.git",
-                "reference": "a94e6f6cc9349c85c319cf71d7a49386c102692e"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/httpoz/roles/zipball/a94e6f6cc9349c85c319cf71d7a49386c102692e",
-                "reference": "a94e6f6cc9349c85c319cf71d7a49386c102692e",
-                "shasum": ""
-            },
-            "require": {
-                "illuminate/cache": "^9.0",
-                "illuminate/support": "^9.0",
-                "php": "^8.0"
-            },
-            "require-dev": {
-                "orchestra/database": "^7.0",
-                "orchestra/testbench": "^7.0",
-                "phpunit/phpunit": "^9.5.10"
-            },
-            "type": "library",
-            "extra": {
-                "laravel": {
-                    "providers": [
-                        "HttpOz\\Roles\\RolesServiceProvider"
-                    ]
-                }
-            },
-            "autoload": {
-                "psr-4": {
-                    "HttpOz\\Roles\\": "src/",
-                    "HttpOz\\Roles\\Database\\Factories\\": "database/factories/"
-                }
-            },
-            "notification-url": "https://packagist.org/downloads/",
-            "license": [
-                "MIT"
-            ],
-            "authors": [
-                {
-                    "name": "Oscar Mwanandimai",
-                    "email": "oscar.mwana@gmail.com",
-                    "role": "Engineer"
-                }
-            ],
-            "description": "Powerful package for handling roles and permissions in Laravel",
-            "homepage": "https://github.com/httpoz/roles",
-            "keywords": [
-                "acl",
-                "httpoz",
-                "illuminate",
-                "laravel",
-                "permissions",
-                "roles"
-            ],
-            "support": {
-                "issues": "https://github.com/httpoz/roles/issues",
-                "source": "https://github.com/httpoz/roles/tree/v9.0.0"
-            },
-            "time": "2022-02-09T20:11:02+00:00"
         },
         {
             "name": "jantinnerezo/livewire-alert",

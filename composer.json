@@ -13,7 +13,6 @@
     "barryvdh/laravel-dompdf": "^2.2",
     "fruitcake/laravel-cors": "^2.0",
     "guzzlehttp/guzzle": "^7.0.1",
-    "httpoz/roles": "^v9.0",
     "jantinnerezo/livewire-alert": "^2.2",
     "josezenem/laravel-make-migration-pivot": "^1.1",
     "laravel/framework": "^9.19.0",

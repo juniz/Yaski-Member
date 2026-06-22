@@ -21,58 +21,98 @@ class PaymentCallbackController extends Controller
                 $order = $callback->getOrder();
 
                 if ($callback->isSuccess()) {
-                    $transaction = Transaction::where('order_id', $order->order_id)->first();
-                    $transaction->update([
-                        'stts' => 'dibayar',
-                    ]);
+                    if (strpos($order->order_id, 'VPS-') === 0) {
+                        $vps = \App\Models\VpsRequest::with('user.fasyankes')->where('order_id', $order->order_id)->first();
+                        $vps->update([
+                            'stts' => 'dibayar',
+                        ]);
 
-                    $workshop = $transaction->workshop;
-                    $invoice = new InvoiceTransaction();
+                        $invoice = new InvoiceTransaction();
+                        $customer = $vps->user;
+                        $fasyankes = $customer->fasyankes;
 
-                    foreach ($transaction->peserta as $peserta) {
-                        $data = [
-                            'order_id' => $order->order_id,
-                            'file_name' => $order->order_id,
+                        $invoiceData = [
+                            'order_id' => $vps->order_id,
+                            'file_name' => $vps->order_id,
                             'costumer' => [
-                                'name' => Str::upper($peserta->nama),
-                                'email' => Str::lower($peserta->email),
-                                'phone' => $peserta->telp,
+                                'name' => Str::upper($fasyankes->nama ?? $customer->name),
+                                'email' => Str::lower($fasyankes->email ?? $customer->email),
+                                'phone' => $fasyankes->telp ?? '-',
                             ],
                             'product' => [
-                                'name' => $workshop->nama,
-                                'description' =>  $peserta->paket,
-                                'price' =>  $peserta->harga,
+                                'name' => 'Layanan VPS Yaski (1 Tahun)',
+                                'description' => 'Paket VPS Tahunan',
+                                'price' => 3000000,
                                 'quantity' => 1,
                             ],
                         ];
-                        $invoice->generateInvoice($data);
+                        $invoice->generateInvoice($invoiceData);
+                    } else {
+                        $transaction = Transaction::where('order_id', $order->order_id)->first();
+                        $transaction->update([
+                            'stts' => 'dibayar',
+                        ]);
 
-                        $params = [
-                            'order_id' => $order->order_id,
-                            'email' => Str::lower($peserta->email),
-                            'workshop' => $transaction->workshop->nama,
-                            'nama' => Str::upper($peserta->nama),
-                            'pesanan' => $peserta->paket,
-                            'total' => $peserta->harga,
-                            'jml' => 1,
-                            'harga' => $peserta->harga,
-                            'invoice' => $order->order_id . '.pdf',
-                        ];
+                        $workshop = $transaction->workshop;
+                        $invoice = new InvoiceTransaction();
 
-                        SendMailTransaction::dispatchSync($params);
+                        foreach ($transaction->peserta as $peserta) {
+                            $data = [
+                                'order_id' => $order->order_id,
+                                'file_name' => $order->order_id,
+                                'costumer' => [
+                                    'name' => Str::upper($peserta->nama),
+                                    'email' => Str::lower($peserta->email),
+                                    'phone' => $peserta->telp,
+                                ],
+                                'product' => [
+                                    'name' => $workshop->nama,
+                                    'description' =>  $peserta->paket,
+                                    'price' =>  $peserta->harga,
+                                    'quantity' => 1,
+                                ],
+                            ];
+                            $invoice->generateInvoice($data);
+
+                            $params = [
+                                'order_id' => $order->order_id,
+                                'email' => Str::lower($peserta->email),
+                                'workshop' => $transaction->workshop->nama,
+                                'nama' => Str::upper($peserta->nama),
+                                'pesanan' => $peserta->paket,
+                                'total' => $peserta->harga,
+                                'jml' => 1,
+                                'harga' => $peserta->harga,
+                                'invoice' => $order->order_id . '.pdf',
+                            ];
+
+                            SendMailTransaction::dispatchSync($params);
+                        }
                     }
                 }
 
                 if ($callback->isExpire()) {
-                    Transaction::where('order_id', $order->order_id)->update([
-                        'stts' => 'kadaluarsa',
-                    ]);
+                    if (strpos($order->order_id, 'VPS-') === 0) {
+                        \App\Models\VpsRequest::where('order_id', $order->order_id)->update([
+                            'stts' => 'kadaluarsa',
+                        ]);
+                    } else {
+                        Transaction::where('order_id', $order->order_id)->update([
+                            'stts' => 'kadaluarsa',
+                        ]);
+                    }
                 }
 
                 if ($callback->isCancelled()) {
-                    Transaction::where('order_id', $order->order_id)->update([
-                        'stts' => 'batal',
-                    ]);
+                    if (strpos($order->order_id, 'VPS-') === 0) {
+                        \App\Models\VpsRequest::where('order_id', $order->order_id)->update([
+                            'stts' => 'batal',
+                        ]);
+                    } else {
+                        Transaction::where('order_id', $order->order_id)->update([
+                            'stts' => 'batal',
+                        ]);
+                    }
                 }
 
                 return response()
