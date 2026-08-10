@@ -6,7 +6,7 @@ use Livewire\Component;
 use App\Models\Peserta;
 use App\Models\Sertifikat;
 use App\Models\Transaction;
-use App\Services\CertificateGeneratorService;
+use App\Services\CheckinService;
 
 class RiwayatWorkshop extends Component
 {
@@ -80,7 +80,7 @@ class RiwayatWorkshop extends Component
         $this->checkinMessage = null;
         $fasyankes = \App\Models\Fasyankes::where('user_id', auth()->user()->id)->first();
 
-        $peserta = Peserta::with(['transaction.workshop'])
+        $peserta = Peserta::with('transaction')
             ->where('id', $pesertaId)
             ->whereHas('transaction', function ($query) use ($fasyankes) {
                 $query->where('kd_rs', $fasyankes->kode ?? '-')
@@ -88,47 +88,22 @@ class RiwayatWorkshop extends Component
             })
             ->first();
 
-        if (!$peserta || !$peserta->transaction || !$peserta->transaction->workshop) {
+        if (!$peserta || !$peserta->transaction) {
             $this->checkinType = 'danger';
             $this->checkinMessage = 'Data peserta tidak ditemukan atau tidak dapat melakukan check-in.';
             return;
         }
 
-        if ($peserta->stts === 'hadir') {
-            $this->checkinType = 'info';
-            $this->checkinMessage = $peserta->nama . ' sudah check-in.';
-            return;
-        }
+        $result = app(CheckinService::class)->checkin(
+            (int) $peserta->id,
+            (int) $peserta->transaction->workshop_id,
+            auth()->id()
+        );
 
-        $peserta->stts = 'hadir';
-        $peserta->save();
-
-        $workshopId = $peserta->transaction->workshop_id;
-        $sertifikat = Sertifikat::where('workshop_id', $workshopId)
-            ->where('peserta_id', $peserta->id)
-            ->first();
-
-        if (!$sertifikat) {
-            $noUrut = (int) Sertifikat::where('workshop_id', $workshopId)->max('no_urut') + 1;
-            $no = sprintf('%03d', $noUrut);
-            $sertifikat = Sertifikat::create([
-                'workshop_id' => $workshopId,
-                'peserta_id' => $peserta->id,
-                'no_sertifikat' => date('Y') . '/YASKI/' . date('m') . '/' . $no,
-                'no_urut' => $no,
-                'nama' => $peserta->nama,
-                'instansi' => $peserta->transaction->nama_rs,
-            ]);
-        }
-
-        try {
-            (new CertificateGeneratorService())->generate($sertifikat->id);
-        } catch (\Exception $e) {
-            \Log::warning('Gagal generate sertifikat check-in mandiri: ' . $e->getMessage());
-        }
-
-        $this->checkinType = 'success';
-        $this->checkinMessage = 'Check-in berhasil untuk ' . $peserta->nama . '.';
+        $this->checkinType = $result['status'] === 'success'
+            ? 'success'
+            : ($result['status'] === 'already' ? 'info' : 'danger');
+        $this->checkinMessage = $result['message'];
         $this->getWorkshop();
     }
 

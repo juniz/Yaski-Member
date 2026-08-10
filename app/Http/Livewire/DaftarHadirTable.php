@@ -18,10 +18,14 @@ use Illuminate\Support\Carbon;
 use Spatie\Browsershot\Browsershot;
 use PDF;
 use App\Services\CertificateGeneratorService;
+use App\Services\CheckinService;
 
 class DaftarHadirTable extends DataTableComponent
 {
-    protected $listeners = ['simpanNamaSertifikat' => 'simpanNamaSertifikat'];
+    protected $listeners = [
+        'simpanNamaSertifikat' => 'simpanNamaSertifikat',
+        'generateAllTokens' => 'generateAllTokens',
+    ];
     public string $idWorkshop;
     public string $status = '';
     protected $model = Peserta::class;
@@ -29,6 +33,66 @@ class DaftarHadirTable extends DataTableComponent
     public function mount($idWorkshop)
     {
         $this->idWorkshop = $idWorkshop;
+    }
+
+    public function generateAllTokens()
+    {
+        $count = app(CheckinService::class)->generateAllTokens((int) $this->idWorkshop);
+
+        $this->emit('qrTokensGenerated', [
+            'message' => "Token QR berhasil dibuat untuk {$count} peserta.",
+        ]);
+        $this->emit('alert', ['type' => 'success', 'message' => "Token QR berhasil dibuat untuk {$count} peserta."]);
+    }
+
+    public function copyQrLink($pesertaId)
+    {
+        $token = app(CheckinService::class)->getOrCreateToken((int) $pesertaId, (int) $this->idWorkshop);
+        $url = route('checkin.pass', $token->token);
+
+        $this->emit('copyToClipboard', [
+            'text' => $url,
+            'message' => 'Link QR Pass berhasil disalin!'
+        ]);
+    }
+
+    public function shareQrToWhatsapp($pesertaId)
+    {
+        $peserta = Peserta::find($pesertaId);
+        $phone = $this->normalizeWhatsappNumber($peserta->telp ?? '');
+
+        if (!$peserta || !$phone) {
+            $this->emit('alert', [
+                'type' => 'error',
+                'message' => 'Nomor WhatsApp peserta tidak ditemukan atau tidak valid.',
+            ]);
+            return;
+        }
+
+        $token = app(CheckinService::class)->getOrCreateToken((int) $peserta->id, (int) $this->idWorkshop);
+        $url = route('checkin.pass', $token->token);
+        $message = 'Halo ini adalah tiket workshop YASKI 2026 ' . $peserta->nama
+            . ', silahkan simpan QR Code ini untuk check-in petugas di lokasi:'
+            . "\n\n*" . $url . '*';
+
+        $this->dispatchBrowserEvent('openWa', [
+            'url' => 'https://api.whatsapp.com/send?phone=' . $phone . '&text=' . rawurlencode($message),
+        ]);
+    }
+
+    private function normalizeWhatsappNumber($phone)
+    {
+        $phone = preg_replace('/[^0-9]/', '', (string) $phone);
+
+        if (substr($phone, 0, 1) === '0') {
+            $phone = '62' . substr($phone, 1);
+        }
+
+        if (substr($phone, 0, 2) !== '62' || strlen($phone) < 10 || strlen($phone) > 15) {
+            return null;
+        }
+
+        return $phone;
     }
 
     public function configure(): void
@@ -78,23 +142,40 @@ class DaftarHadirTable extends DataTableComponent
 
     public function hadir($data)
     {
-        // dd($data);
-        // $id = Crypt::encrypt($data['id']);
-        $workshop = \App\Models\Workshop::find($this->idWorkshop);
-        $peserta = Peserta::find($data['id']);
-        $peserta->stts = 'hadir';
-        $peserta->save();
-        $sertifikat = $this->getOrCreateSertifikat($data['id'], $peserta);
-        $idSertifikat = $sertifikat->id;
-        $this->emit('refreshDatatable');
-        $pdf = PDF::loadView('prints.labels.peserta', ['data' => $data, 'url' => url('sertifikat/' . $idSertifikat), 'workshop' => $workshop->nama, 'no_urut' => $sertifikat->no_urut]);
-        if (!is_dir(storage_path('app/public/labels/' . $this->idWorkshop))) {
-            mkdir(storage_path('app/public/labels/' . $this->idWorkshop), 0777, true);
+        $result = app(CheckinService::class)->checkin(
+            (int) $data['id'],
+            (int) $this->idWorkshop,
+            auth()->id()
+        );
+
+        if ($result['status'] === 'error') {
+            $this->emit('alert', ['type' => 'error', 'message' => $result['message']]);
+            return;
         }
+
+        $peserta = $result['peserta'];
+        $sertifikat = $result['sertifikat'];
+
+        if (!$peserta || !$sertifikat) {
+            $this->emit('alert', ['type' => 'error', 'message' => 'Sertifikat peserta tidak ditemukan.']);
+            return;
+        }
+
+        $workshop = \App\Models\Workshop::findOrFail($this->idWorkshop);
+        $pdf = PDF::loadView('prints.labels.peserta', [
+            'data' => $data,
+            'url' => url('sertifikat/' . $sertifikat->id),
+            'workshop' => $workshop->nama,
+            'no_urut' => $sertifikat->no_urut,
+        ]);
+
+        Storage::makeDirectory('public/labels/' . $this->idWorkshop);
         Storage::put('public/labels/' . $this->idWorkshop . '/' . $peserta->nama . '.pdf', $pdf->output());
+
+        $this->emit('refreshDatatable');
         $this->emit('openLabel', [
             'nama' => $peserta->nama,
-            'url' => url('storage/labels/' . $this->idWorkshop . '/' . $peserta->nama . '.pdf')
+            'url' => url('storage/labels/' . $this->idWorkshop . '/' . $peserta->nama . '.pdf'),
         ]);
     }
 
@@ -346,6 +427,8 @@ class DaftarHadirTable extends DataTableComponent
                             <li><button type="button" class="dropdown-item" data-bs-toggle="modal" wire:click.prevent="cetakKwitansi(' . $row . ')">Kwitansi</button></li>
                             <li><a class="dropdown-item" target="_blank" href="' . $kwitansiUrl . '">Cetak Kwitansi</a></li>
                             <li><a class="dropdown-item" target="_blank" href="' . $validasiKwitansiUrl . '">Validasi Kwitansi</a></li>
+                            <li><button type="button" class="dropdown-item" wire:click.prevent="copyQrLink(' . $value . ')">Copy Link QR</button></li>
+                            <li><button type="button" class="dropdown-item" wire:click.prevent="shareQrToWhatsapp(' . $value . ')"><i class="bx bxl-whatsapp text-success me-1"></i> Kirim WA QR</button></li>
                             <li><button type="button" class="dropdown-item" data-bs-toggle="modal" wire:click.prevent="tidakHadir(' . $row . ')">Batal</button></li>
                         </ul>
                     </div>

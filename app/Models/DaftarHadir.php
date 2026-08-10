@@ -11,9 +11,24 @@ class DaftarHadir extends Model
 
     protected $table = "daftar_hadir";
     protected $fillable = [
-        'user_id',
+        'peserta_id',
         'workshop_id',
-        'tgl_daftar',
         'stts',
+        'keterangan',
+        'tgl_hadir',
     ];
+
+    protected $casts = [
+        'tgl_hadir' => 'datetime',
+    ];
+
+    public function peserta()
+    {
+        return $this->belongsTo(Peserta::class);
+    }
+
+    public function workshop()
+    {
+        return $this->belongsTo(Workshop::class);
+    }
 }

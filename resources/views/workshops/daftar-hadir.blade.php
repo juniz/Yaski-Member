@@ -17,11 +17,14 @@ Daftar Hadir Peserta Workshop
     <div class="col-12">
         <div class="card">
             <div class="card-body p-4">
-                {{-- <div class="d-flex flex-row mb-4">
-                    <div class="mx-auto">
-                        <div style="width: 500" id="reader"></div>
-                    </div>
-                </div> --}}
+                <div class="d-flex flex-wrap gap-2 mb-4 justify-content-end">
+                    <a href="{{ route('workshop.scanner', $id) }}" class="btn btn-primary">
+                        <i class="bx bx-camera me-1"></i> Buka Scanner QR
+                    </a>
+                    <button type="button" class="btn btn-info" onclick="confirmGenerateTokens()">
+                        <i class="bx bx-qr me-1"></i> Generate Semua Token QR
+                    </button>
+                </div>
                 <livewire:daftar-hadir-table :id-workshop="$id" />
                 {{-- <livewire:transaction-table :id-workshop="$id" /> --}}
                 {{-- <livewire:component.scan-qr /> --}}
@@ -58,6 +61,52 @@ Daftar Hadir Peserta Workshop
         var printWindow = window.open('', '', 'height=874,width=1240');
         printWindow.document.write(html);
     })
+
+    Livewire.on('copyToClipboard', async function($data) {
+        try {
+            await navigator.clipboard.writeText($data['text']);
+            await Swal.fire({
+                icon: 'success',
+                title: 'Berhasil',
+                text: $data['message'],
+                timer: 1600,
+                showConfirmButton: false,
+            });
+        } catch (error) {
+            await Swal.fire({
+                icon: 'error',
+                title: 'Gagal menyalin link',
+                text: 'Silakan salin manual: ' + $data['text'],
+            });
+        }
+    });
+
+    Livewire.on('qrTokensGenerated', function($data) {
+        Swal.fire({
+            icon: 'success',
+            title: 'Token QR Siap',
+            text: $data['message'],
+        });
+    });
+
+    window.addEventListener('openWa', function(event) {
+        window.open(event.detail.url, '_blank');
+    });
+
+    async function confirmGenerateTokens() {
+        const result = await Swal.fire({
+            icon: 'question',
+            title: 'Generate token QR?',
+            text: 'Token akan dibuat untuk semua peserta dengan transaksi dibayar.',
+            showCancelButton: true,
+            confirmButtonText: 'Generate',
+            cancelButtonText: 'Batal',
+        });
+
+        if (result.isConfirmed) {
+            Livewire.emitTo('daftar-hadir-table', 'generateAllTokens');
+        }
+    }
 
     Livewire.on('scanQr', () => {
         $('#qrcode-modal').modal('show');

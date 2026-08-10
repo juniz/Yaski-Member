@@ -68,11 +68,15 @@ class CertificateGeneratorService
             $fontPath = public_path('assets/fonts/arial.ttf');
             $useTTF = file_exists($fontPath);
 
-            // Define search paths for fonts (Windows & Linux)
+            // Define search paths for fonts (storage, Windows & Linux)
             if (!$useTTF) {
                 $searchPaths = [
                     // Project local
                     public_path('assets/fonts/arial.ttf'),
+                    // Storage fonts (recommended: copy DejaVu fonts here)
+                    storage_path('fonts/DejaVuSans.ttf'),
+                    // Vendor dompdf bundled DejaVu fonts
+                    base_path('vendor/dompdf/dompdf/lib/fonts/DejaVuSans.ttf'),
                     // Windows
                     'C:/Windows/Fonts/arial.ttf',
                     'C:/Windows/Fonts/calibri.ttf',

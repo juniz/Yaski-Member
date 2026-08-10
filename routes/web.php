@@ -100,6 +100,18 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/workshop/{id}/material', [App\Http\Controllers\WorkshopController::class, 'storeMaterial'])->name('workshop.material.store');
     Route::delete('/workshop/material/{id}', [App\Http\Controllers\WorkshopController::class, 'destroyMaterial'])->name('workshop.material.destroy');
 
+    // QR Check-in Routes (Petugas)
+    Route::post('/workshop/{id}/checkin/generate-token/{peserta}', [App\Http\Controllers\CheckinController::class, 'generateToken'])
+        ->name('workshop.checkin.generate-token');
+    Route::post('/workshop/{id}/checkin/generate-all-tokens', [App\Http\Controllers\CheckinController::class, 'generateAllTokens'])
+        ->name('workshop.checkin.generate-all-tokens');
+    Route::get('/workshop/{id}/scanner', [App\Http\Controllers\CheckinController::class, 'scanner'])
+        ->name('workshop.scanner');
+    Route::post('/workshop/{id}/checkin/scan', [App\Http\Controllers\CheckinController::class, 'processScan'])
+        ->name('workshop.checkin.scan');
+    Route::get('/checkin/my-qr/{peserta}/{workshop}', [App\Http\Controllers\CheckinController::class, 'showMyQr'])
+        ->name('checkin.my-qr');
+
     // VPS Routes
     Route::get('/vps', fn() => view('vps.index'))->name('vps.index');
     Route::get('/admin/vps', fn() => view('admin.vps.index'))->name('admin.vps.index');
@@ -169,6 +181,11 @@ Route::post('/email/verification-notification', function (Request $request) {
 // });
 
 Route::post('payments/midtrans-notification', [PaymentCallbackController::class, 'receive']);
+
+// QR pass peserta — URL dapat dibuka tanpa login, token acak menjadi identitas QR.
+Route::get('/checkin/pass/{token}', [App\Http\Controllers\CheckinController::class, 'showPass'])
+    ->name('checkin.pass');
+
 Route::get('/sertifikat/{id}', [CertifikatController::class, 'formSertifikat']);
 Route::post('/sertifikat/{id}', [CertifikatController::class, 'simpanSertifikat'])->name('sertifikat.simpan');
 Route::get('/sertifikat/{id}/preview', [CertifikatController::class, 'previewSertifikat'])->name('sertifikat.preview');

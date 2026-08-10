@@ -71,6 +71,9 @@
                                                 <i class="bx bx-log-in-circle me-1"></i> Check-in {{ $loop->iteration }}
                                             </button>
                                         @endif
+                                        <a href="{{ route('checkin.my-qr', [$peserta->id, $transaction->workshop_id]) }}" target="_blank" class="btn btn-outline-info btn-sm waves-effect waves-light">
+                                            <i class="bx bx-qr me-1"></i> QR Pass {{ $loop->iteration }}
+                                        </a>
                                         <a href="{{ route('kwitansi.cetak', $peserta->id) }}" target="_blank" class="btn btn-outline-success btn-sm waves-effect waves-light">
                                             <i class="bx bx-receipt me-1"></i> Kwitansi {{ $loop->iteration }}
                                         </a>
